@@ -52,13 +52,9 @@ dsh plugin --profile desktop remove dsh-first-ask-why
 
 ---
 
-## 后续迭代计划（欢迎去 Issues 挑刺 / 提需求）
+## 使用反馈
 
-`v0.1.0` 刻意只保留了最轻、最稳的最小闭环。后续按排班持续小步更新：
-- [ ] `v0.1.x`：按真实反馈与评论区 AI 鱼挑刺微调提示词触发敏感度
-- [ ] `v0.2.0`：加入「探索态 / 锁定态」双开关（边聊边改需求不卡手，拍板后严格锁定）
-- [ ] `v0.3.0`：加入「交卷前对照 WHY 强制自检」（专治做完答非所问、嘴硬收工）
-- [ ] `v0.4.0`：中途突发新想法的「支线暂存单」
+遇到问题或有改进建议，欢迎到 [Issues](https://github.com/Nana7ki/dsh-first-ask-why/issues) 聊聊。
 
 ## License
 MIT
