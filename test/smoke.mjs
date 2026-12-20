@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { apply, name, inject } from '../lib/index.js'
@@ -33,7 +33,7 @@ try {
 
   // 3. Show when empty
   const emptyShow = await registeredTool.execute({ action: 'show' }, ctxA)
-  assert.match(emptyShow.report, /还没有立 WHY 锚点/)
+  assert.match(emptyShow.report, /还没有可用的 WHY 锚点/)
 
   // 4. Set anchor in workspace A
   const setRes = await registeredTool.execute(
@@ -88,7 +88,46 @@ try {
   assert.equal(rendered[0].type, 'text')
   assert.equal(rendered[0].text, badSet.report)
 
-  console.log('PASS: all 10 smoke tests succeeded for dsh-first-ask-why v0.1.0')
+  // 11. A host can switch workspaces without changing session.header.cwd.
+  const session = ctxA.agent.session
+  const firstFile = join(dirA, '.first-ask-why.json')
+  const otherFile = join(dirB, '.first-ask-why.json')
+  const input = { action: 'set', why: 'A-only', use: 'private to A' }
+  let current = dirA
+  let remote = false
+  const service = {
+    get(s) { assert.equal(s, session); return current },
+    host(s) { assert.equal(s, session); return remote },
+  }
+  apply({ ...mockCtx, get(key) { assert.equal(key, 'workingDirectory'); return service } })
+  const run = (action, context = ctxA) => registeredTool.execute({ action }, context)
+  await registeredTool.execute(input, ctxA)
+  const saved = readFileSync(firstFile)
+  current = dirB
+  assert.match((await run('show')).report, /还没有/)
+  assert.equal(promptEntry.text({ session }), '')
+  await registeredTool.execute({ ...input, why: 'B-only', use: 'private to B' }, ctxA)
+  assert.ok(existsSync(otherFile))
+  assert.match(promptEntry.text({ agent: ctxA.agent }), /B-only/)
+  assert.match((await run('clear')).report, /已清空/)
+  assert.equal(existsSync(otherFile), false)
+  assert.deepEqual(readFileSync(firstFile), saved)
+  current = dirA
+  assert.match(promptEntry.text({ session }), /A-only/)
+
+  // 12. Unknown or remote directories must never fall through to a local file.
+  remote = true
+  assert.equal(promptEntry.text(ctxA), '')
+  assert.match((await run('clear')).report, /本地工作区/)
+  remote = false
+  assert.match((await run('clear', { ...ctxA, host: {} })).report, /本地工作区/)
+  for (const input of [{}, { cwd: '.' }, { cwd: '//share/project' }]) {
+    assert.equal(promptEntry.text(input), '')
+    assert.match((await run('clear', input)).report, /本地工作区/)
+  }
+  assert.deepEqual(readFileSync(firstFile), saved)
+  assert.match((await run('clear')).report, /已清空/)
+  console.log('PASS: all 12 smoke tests succeeded for dsh-first-ask-why')
 } finally {
   rmSync(dirA, { recursive: true, force: true })
   rmSync(dirB, { recursive: true, force: true })

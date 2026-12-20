@@ -1,6 +1,6 @@
 {
   "name": "dsh-first-ask-why",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Ask WHY before doing anything: a lightweight, zero-dependency DeepSeek Harness plugin that keeps your agent anchored to the original purpose.",
   "main": "lib/index.js",
@@ -23,10 +23,8 @@
     }
   },
   "scripts": {
-    "test": "node test/smoke.mjs"
-  },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.0"
+    "test": "node --test test/bundle.mjs test/smoke.mjs test/edges.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=lib/*.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/bundle.mjs test/smoke.mjs test/edges.mjs"
   },
   "engines": {
     "node": ">=22.19"
